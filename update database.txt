@@ -1,0 +1,1 @@
+npx supabase gen types typescript --project-id "mbmxhqgluejlwqunnxkw" --schema public > lib/types/database.types.ts
