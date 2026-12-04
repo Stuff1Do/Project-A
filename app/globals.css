@@ -143,3 +143,18 @@
     @apply font-sans;
   }
 }
+
+@theme inline {
+  --color-lp-page: #1b2932;
+  --color-lp-alt: #02444b;
+  --color-lp-inset: #01363c;
+  --color-lp-surface: #213039;
+  --color-lp-light: #efedef;
+  --color-lp-ink: #040404;
+  --color-lp-text: #fefdfe;
+  --color-lp-text2: #eaeae9;
+  --color-lp-muted: #dbdbda;
+  --color-lp-action: #f1f3f4;
+  --font-lp-display: var(--font-host-grotesk), "Helvetica Neue", Arial, sans-serif;
+  --font-lp-mono: var(--font-plex-mono), ui-monospace, Consolas, monospace;
+}
