@@ -8,6 +8,7 @@ export type TimerSettings = {
   long: number       // minutes
   longEvery: number  // long break after this many focus sessions
   autoStart: boolean // start the next timer automatically
+  sound: boolean     // play a sound when a timer ends
 }
 
 export const DEFAULT_SETTINGS: TimerSettings = {
@@ -16,6 +17,7 @@ export const DEFAULT_SETTINGS: TimerSettings = {
   long: 15,
   longEvery: 4,
   autoStart: false,
+  sound: false,
 }
 
 const STORAGE_KEY = "project-a:timer-settings"
@@ -33,6 +35,7 @@ export function sanitize(s: Partial<TimerSettings>): TimerSettings {
     long: clamp(s.long, 1, 120, DEFAULT_SETTINGS.long),
     longEvery: clamp(s.longEvery, 2, 10, DEFAULT_SETTINGS.longEvery),
     autoStart: s.autoStart === true,
+    sound: s.sound === true,
   }
 }
 

@@ -3,71 +3,50 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
-  
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { TrendingDown, TrendingUp } from "lucide-react"
+import { btnPrimary } from "@/components/landing/shared"
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { Skeleton } from "@/components/ui/skeleton"
 import { useStudySessions, type StudySession } from "@/hooks/use-study-sessions"
 import { useTasks } from "@/hooks/use-tasks"
+import { formatMinutes, minutesByWeekday, overallStats, rangeDays, taskStats } from "@/lib/analytics"
+import { cn } from "@/lib/utils"
 
-
-import {
-  formatMinutes,
-  minutesByWeekday,
-  overallStats,
-  rangeDays,
-  taskStats,
-} from "@/lib/analytics"
-
-import {
-  CircleCheck,
-  Clock,
-  ListTodo,
-  Percent,
-  Target,
-  Timer,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-} from "lucide-react"
-
-
-const dailyConfig = {
-  minutes: { label: "Focus minutes", color: "var(--chart-2)" },
+const chartConfig = {
+  minutes: { label: "Focus minutes", color: "#f1f3f4" },
 } satisfies ChartConfig
 
-const weekdayConfig = {
-  minutes: { label: "Focus minutes", color: "var(--chart-4)" },
-} satisfies ChartConfig
+// Light axis text and grid on the dark panels, whatever the app theme is
+const chartClass =
+  "w-full [&_.recharts-cartesian-axis-tick_text]:fill-lp-muted!"
 
-function StatCard({
-  icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string
-  hint?: React.ReactNode
-}) {
+const muted = "text-lp-muted"
+
+function Stat({ value, label, hint }: { value: string; label: string; hint?: React.ReactNode }) {
   return (
-    <Card>
-      <CardContent className="flex items-start gap-3">
-        <div className="pt-1 text-muted-foreground">{icon}</div>
-        <div className="min-w-0">
-          <p className="text-xl font-semibold leading-tight">{value}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-          {hint && <div className="mt-1 text-xs">{hint}</div>}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="bg-lp-inset px-5 py-4 sm:px-6 sm:py-5">
+      <p className="font-lp-display text-4xl font-medium leading-none tracking-tight tabular-nums sm:text-[44px]">
+        {value}
+      </p>
+      <p className="mt-3 text-[15px] leading-snug text-lp-text2">{label}</p>
+      {hint && <div className="mt-1 text-sm">{hint}</div>}
+    </div>
+  )
+}
+
+function Trend({ change, compared }: { change: number | null; compared: string }) {
+  if (change === null) return <span className={muted}>No data for the {compared} before</span>
+  const up = change >= 0
+  return (
+    <span className={cn("flex items-center gap-1", up ? "text-lp-text" : "text-red-300")}>
+      {up ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
+      {up ? "+" : ""}
+      {change}% vs the {compared} before
+    </span>
   )
 }
 
@@ -75,39 +54,28 @@ function TaskStats() {
   const [now] = useState(() => new Date())
   const { data: tasks, isPending, error } = useTasks()
 
-  if (isPending) return <Skeleton className="h-40 w-full" />
-  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  if (isPending) return <div className="h-40 animate-pulse bg-lp-surface" aria-busy="true" />
+  if (error) return <p role="alert" className="text-red-300">{error.message}</p>
 
   if (tasks.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-6 text-center text-sm text-muted-foreground">
-          No tasks yet.{" "}
-          <Link href="/tasks" className="underline underline-offset-4">
-            Add one
-          </Link>{" "}
-          to see your task stats.
-        </CardContent>
-      </Card>
+      <section className="bg-lp-surface p-5 text-lp-text2 sm:p-6">
+        No tasks yet.{" "}
+        <Link href="/tasks" className="underline underline-offset-4">Add one</Link> to see your task stats.
+      </section>
     )
   }
 
   const s = taskStats(tasks, now)
-  const muted = "text-muted-foreground"
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-lg font-semibold">Tasks</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          icon={<CircleCheck className="size-5" />}
-          label="Tasks completed (lifetime)"
-          value={String(s.completed)}
-        />
-        <StatCard
-          icon={<Trophy className="size-5" />}
-          label="Most completed in a day"
+    <section aria-labelledby="tasks-title" className="space-y-4">
+      <h2 id="tasks-title" className="font-lp-display text-2xl font-medium">Tasks</h2>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <Stat value={String(s.completed)} label="Tasks completed (lifetime)" />
+        <Stat
           value={s.best ? String(s.best.count) : "–"}
+          label="Most completed in a day"
           hint={
             s.best && (
               <span className={muted}>
@@ -120,26 +88,19 @@ function TaskStats() {
             )
           }
         />
-        <StatCard
-          icon={<TrendingUp className="size-5" />}
-          label="Completed in the last 7 days"
+        <Stat
           value={String(s.thisWeek)}
+          label="Completed in the last 7 days"
           hint={<span className={muted}>{s.prevWeek} the week before</span>}
         />
-        <StatCard
-          icon={<Percent className="size-5" />}
-          label="Completion rate"
+        <Stat
           value={`${s.completionRate}%`}
-          hint={
-            <span className={muted}>
-              {s.completed} of {s.total} tasks
-            </span>
-          }
+          label="Completion rate"
+          hint={<span className={muted}>{s.completed} of {s.total} tasks</span>}
         />
-        <StatCard
-          icon={<Target className="size-5" />}
-          label="Finished on time"
+        <Stat
           value={s.onTimeRate === null ? "–" : `${s.onTimeRate}%`}
+          label="Finished on time"
           hint={
             <span className={muted}>
               {s.dueTotal > 0
@@ -148,20 +109,19 @@ function TaskStats() {
             </span>
           }
         />
-        <StatCard
-          icon={<ListTodo className="size-5" />}
-          label="Open tasks"
+        <Stat
           value={String(s.open)}
+          label="Open tasks"
           hint={
             s.overdue > 0 ? (
-              <span className="text-destructive">{s.overdue} overdue</span>
+              <span className="text-red-300">{s.overdue} overdue</span>
             ) : (
               <span className={muted}>None overdue</span>
             )
           }
         />
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -169,198 +129,138 @@ function AnalyticsContent({ sessions }: { sessions: StudySession[] }) {
   const [now] = useState(() => new Date())
   const [range, setRange] = useState<7 | 30>(7)
 
+  if (sessions.length === 0) {
+    return (
+      <section className="flex flex-col items-start gap-4 bg-lp-alt p-5 sm:p-8">
+        <p className="max-w-[48ch] text-lp-text2">
+          No focus sessions yet. Finish one and your stats will show up here.
+        </p>
+        <Link href="/timer" className={btnPrimary}>Start a session</Link>
+      </section>
+    )
+  }
+
   const stats = overallStats(sessions, now)
   const daily = rangeDays(sessions, range, now)
   const weekday = minutesByWeekday(sessions)
   const rangeTotal = daily.reduce((sum, d) => sum + d.minutes, 0)
 
-  if (sessions.length === 0) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
-          <p className="text-sm text-muted-foreground">
-            No focus sessions yet. Finish one and your stats will show up here.
-          </p>
-          <Link href="/timer" className={buttonVariants()}>
-            Start a session
-          </Link>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const change = stats.weekChange
-  const weekHint =
-    change === null ? (
-      <span className="text-muted-foreground">No data for the week before</span>
-    ) : (
-      <span
-        className={
-          change >= 0
-            ? "flex items-center gap-1 text-primary"
-            : "flex items-center gap-1 text-destructive"
-        }
-      >
-        {change >= 0 ? (
-          <TrendingUp className="size-3" />
-        ) : (
-          <TrendingDown className="size-3" />
-        )}
-        {change >= 0 ? "+" : ""}
-        {change}% vs the week before
-      </span>
-    )
+  const yAxis = (
+    <YAxis
+      width={52}
+      tickLine={false}
+      axisLine={false}
+      allowDecimals={false}
+      domain={[0, (dataMax: number) => Math.max(dataMax, 10)]}
+      tickFormatter={(v: unknown) => formatMinutes(Number(v))}
+    />
+  )
+  const barLabels = (
+    <LabelList
+      dataKey="minutes"
+      position="top"
+      offset={6}
+      fontSize={11}
+      className="fill-lp-text"
+      formatter={(v: unknown) => {
+        const n = Number(v)
+        return n > 0 ? formatMinutes(n) : ""
+      }}
+    />
+  )
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          icon={<Clock className="size-5" />}
-          label="Total focus time"
-          value={formatMinutes(stats.totalMinutes)}
-        />
-        <StatCard
-          icon={<Timer className="size-5" />}
-          label="Sessions completed"
-          value={String(stats.sessionCount)}
-        />
-        <StatCard
-          icon={<Clock className="size-5" />}
-          label="Average per study day"
+    <>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat value={formatMinutes(stats.totalMinutes)} label="Total focus time" />
+        <Stat value={String(stats.sessionCount)} label="Sessions completed" />
+        <Stat
           value={formatMinutes(stats.avgPerActiveDay)}
-          hint={
-            stats.best && (
-              <span className="text-muted-foreground">
-                Best day: {formatMinutes(stats.best.minutes)}
-              </span>
-            )
-          }
+          label="Average per study day"
+          hint={stats.best && <span className={muted}>Best day: {formatMinutes(stats.best.minutes)}</span>}
         />
-        <StatCard
-          icon={<TrendingUp className="size-5" />}
-          label="Last 7 days"
+        <Stat
           value={formatMinutes(stats.thisWeek)}
-          hint={weekHint}
+          label="Last 7 days"
+          hint={<Trend change={stats.weekChange} compared="week" />}
         />
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <section aria-labelledby="daily-title" className="bg-lp-surface p-5 sm:p-6">
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>Focus time per day</CardTitle>
-            <p className="text-xs text-muted-foreground">
+            <h2 id="daily-title" className="font-lp-display text-2xl font-medium">Focus time per day</h2>
+            <p className={cn("mt-1 text-sm", muted)}>
               {formatMinutes(rangeTotal)} in the last {range} days
             </p>
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-2">
             {([7, 30] as const).map((r) => (
-              <Button
+              <button
                 key={r}
-                size="sm"
-                variant={range === r ? "default" : "outline"}
+                type="button"
+                aria-pressed={range === r}
                 onClick={() => setRange(r)}
+                className={cn(
+                  "min-h-10 border px-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lp-text",
+                  range === r
+                    ? "border-lp-action bg-lp-action text-lp-ink"
+                    : "border-lp-text2 text-lp-text hover:bg-white/10"
+                )}
               >
                 {r} days
-              </Button>
+              </button>
             ))}
           </div>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={dailyConfig} className="h-64 w-full">
-                <BarChart data={daily} margin={{ top: 20 }}>
-                    <CartesianGrid vertical={false} />
-                    <YAxis
-                    width={52}
-                    tickLine={false}
-                    axisLine={false}
-                    allowDecimals={false}
-                    domain={[0, (dataMax: number) => Math.max(dataMax, 10)]}
-                    tickFormatter={(v: number) => formatMinutes(v)}
-                    />
-                    <XAxis
-                    dataKey={range === 7 ? "weekday" : "date"}
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    interval={range === 30 ? 4 : 0}
-                    />
-                    <ChartTooltip
-                    content={
-                        <ChartTooltipContent
-                        labelFormatter={(_, payload) => payload?.[0]?.payload?.full}
-                        />
-                    }
-                    />
-                    <Bar dataKey="minutes" fill="var(--color-minutes)" radius={4}>
-                    {range === 7 && (
-                        <LabelList
-                            dataKey="minutes"
-                            position="top"
-                            offset={6}
-                            fontSize={11}
-                            className="fill-foreground"
-                            formatter={(v: unknown) => {
-                                const n = Number(v)
-                                return n > 0 ? formatMinutes(n) : ""
-                            }}
-                            />
-                    )}
-                    </Bar>
-                </BarChart>
-                </ChartContainer>
-        </CardContent>
-      </Card>
+        </div>
+        <ChartContainer config={chartConfig} className={cn("h-64", chartClass)}>
+          <BarChart data={daily} margin={{ top: 20 }}>
+            <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.15)" />
+            {yAxis}
+            <XAxis
+              dataKey={range === 7 ? "weekday" : "date"}
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              interval={range === 30 ? 4 : 0}
+            />
+            <ChartTooltip
+              content={<ChartTooltipContent labelFormatter={(_, payload) => String(payload?.[0]?.payload?.full ?? "")} />}
+            />
+            <Bar dataKey="minutes" fill="var(--color-minutes)">
+              {range === 7 && barLabels}
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>When you study most</CardTitle>
-          <p className="text-xs text-muted-foreground">
-            Total focus minutes by day of the week, across all your sessions
-          </p>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer config={weekdayConfig} className="h-56 w-full">
-                <BarChart data={weekday} margin={{ top: 20 }}>
-                    <CartesianGrid vertical={false} />
-                    <YAxis
-                    width={52}
-                    tickLine={false}
-                    axisLine={false}
-                    allowDecimals={false}
-                    domain={[0, (dataMax: number) => Math.max(dataMax, 10)]}
-                    tickFormatter={(v: number) => formatMinutes(v)}
-                    />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar dataKey="minutes" fill="var(--color-minutes)" radius={4}>
-                    <LabelList
-                        dataKey="minutes"
-                        position="top"
-                        offset={6}
-                        fontSize={11}
-                        className="fill-foreground"
-                        formatter={(v: unknown) => {
-                            const n = Number(v)
-                            return n > 0 ? formatMinutes(n) : ""
-                        }}
-                        />
-                    </Bar>
-                </BarChart>
-                </ChartContainer>
-        </CardContent>
-      </Card>
-    </div>
+      <section aria-labelledby="weekday-title" className="bg-lp-surface p-5 sm:p-6">
+        <h2 id="weekday-title" className="font-lp-display text-2xl font-medium">When you study most</h2>
+        <p className={cn("mb-6 mt-1 text-sm", muted)}>
+          Total focus minutes by day of the week, across all your sessions
+        </p>
+        <ChartContainer config={chartConfig} className={cn("h-56", chartClass)}>
+          <BarChart data={weekday} margin={{ top: 20 }}>
+            <CartesianGrid vertical={false} stroke="rgb(255 255 255 / 0.15)" />
+            {yAxis}
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="minutes" fill="var(--color-minutes)">{barLabels}</Bar>
+          </BarChart>
+        </ChartContainer>
+      </section>
+    </>
   )
 }
 
 export function AnalyticsView() {
   const { data: sessions, isPending, error } = useStudySessions()
 
-  if (isPending) return <Skeleton className="h-96 w-full" />
-  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  if (isPending) return <div className="h-96 animate-pulse bg-lp-surface" aria-busy="true" />
+  if (error) return <p role="alert" className="text-red-300">{error.message}</p>
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <AnalyticsContent sessions={sessions} />
       <TaskStats />
     </div>

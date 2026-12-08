@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      labels: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      newsletter_subscribers: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -36,6 +77,31 @@ export type Database = {
           email?: string | null
           id?: string
           image_url?: string | null
+        }
+        Relationships: []
+      }
+      reviews: {
+        Row: {
+          comment: string
+          created_at: string
+          id: string
+          name: string | null
+          rating: number
+        }
+        ComputedFields: never
+        Insert: {
+          comment: string
+          created_at?: string
+          id?: string
+          name?: string | null
+          rating: number
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          id?: string
+          name?: string | null
+          rating?: number
         }
         Relationships: []
       }
@@ -65,9 +131,11 @@ export type Database = {
         Row: {
           completed_at: string | null
           created_at: string
+          do_date: string | null
           due_date: string | null
           id: string
           is_done: boolean
+          label_id: string | null
           title: string
           user_id: string
         }
@@ -75,22 +143,34 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           created_at?: string
+          do_date?: string | null
           due_date?: string | null
           id?: string
           is_done?: boolean
+          label_id?: string | null
           title: string
           user_id?: string
         }
         Update: {
           completed_at?: string | null
           created_at?: string
+          do_date?: string | null
           due_date?: string | null
           id?: string
           is_done?: boolean
+          label_id?: string | null
           title?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tasks_label_id_fkey"
+            columns: ["label_id"]
+            isOneToOne: false
+            referencedRelation: "labels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

@@ -9,9 +9,11 @@ export type Task = {
   title: string
   is_done: boolean
   due_date: string | null
+  do_date: string | null  
+  completed_at: string | null
+  label_id: string | null 
   created_at: string
 }
-
 const KEY = ["tasks"]
 
 export function useTasks() {
@@ -32,7 +34,7 @@ export function useTasks() {
 export function useAddTask() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (input: { title: string; due_date: string | null }) => {
+   mutationFn: async (input: { title: string; due_date: string | null; do_date?: string | null; label_id?: string | null }) => {
       const supabase = createClient()
       const { error } = await supabase.from("tasks").insert(input)
       if (error) throw error
@@ -64,3 +66,4 @@ export function useDeleteTask() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
   })
 }
+

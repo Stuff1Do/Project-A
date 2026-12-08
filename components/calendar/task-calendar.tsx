@@ -2,10 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
+import { btnGhost, btnPrimary } from "@/components/landing/shared"
 import { TaskItem } from "@/components/tasks/task-item"
 import { useAddTask, useTasks, type Task } from "@/hooks/use-tasks"
 import { dayKey } from "@/lib/analytics"
@@ -30,16 +27,21 @@ function buildGrid(month: Date) {
 }
 
 function chipClass(task: Task, overdue: boolean) {
-  if (task.is_done) return "bg-muted text-muted-foreground line-through"
-  if (overdue) return "bg-destructive/15 text-destructive"
-  return "bg-primary/15 text-foreground"
+  if (task.is_done) return "bg-lp-inset text-lp-muted line-through"
+  if (overdue) return "bg-red-400/25 text-red-200"
+  return "bg-lp-alt text-lp-text"
 }
 
 function dotClass(task: Task, overdue: boolean) {
-  if (task.is_done) return "bg-muted-foreground/50"
-  if (overdue) return "bg-destructive"
-  return "bg-primary"
+  if (task.is_done) return "bg-lp-muted/60"
+  if (overdue) return "bg-red-300"
+  return "bg-lp-text"
 }
+
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lp-text"
+const iconButton = `flex size-11 items-center justify-center border border-lp-text2 transition-colors hover:bg-white/10 ${focus}`
+const field =
+  "min-h-11 w-full border border-lp-muted/60 bg-lp-page px-4 text-lp-text outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lp-text"
 
 function DayTaskForm({ dateKey }: { dateKey: string }) {
   const [title, setTitle] = useState("")
@@ -49,23 +51,18 @@ function DayTaskForm({ dateKey }: { dateKey: string }) {
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
-    addTask.mutate(
-      { title: trimmed, due_date: dateKey },
-      { onSuccess: () => setTitle("") }
-    )
+    addTask.mutate({ title: trimmed, due_date: dateKey }, { onSuccess: () => setTitle("") })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2">
-      <Input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Add a task for this day"
-        className="flex-1"
-      />
-      <Button type="submit" disabled={addTask.isPending || !title.trim()}>
-        <Plus /> Add
-      </Button>
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="day-task" className="mb-2 block text-sm text-lp-text2">Add a task for this day</label>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <input id="day-task" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} className={`${field} flex-1`} />
+        <button type="submit" disabled={addTask.isPending || !title.trim()} className={`${btnPrimary} gap-2 disabled:opacity-50`}>
+          <Plus className="size-4" /> Add
+        </button>
+      </div>
     </form>
   )
 }
@@ -73,9 +70,7 @@ function DayTaskForm({ dateKey }: { dateKey: string }) {
 function CalendarView({ tasks }: { tasks: Task[] }) {
   const [today] = useState(() => new Date())
   const todayKey = dayKey(today)
-  const [month, setMonth] = useState(
-    () => new Date(today.getFullYear(), today.getMonth(), 1)
-  )
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [selectedKey, setSelectedKey] = useState(todayKey)
 
   const { byDay, unscheduled } = useMemo(() => {
@@ -89,9 +84,7 @@ function CalendarView({ tasks }: { tasks: Task[] }) {
       byDay.set(t.due_date, [...(byDay.get(t.due_date) ?? []), t])
     }
     // Open tasks first, finished ones last
-    for (const list of byDay.values()) {
-      list.sort((a, b) => Number(a.is_done) - Number(b.is_done))
-    }
+    for (const list of byDay.values()) list.sort((a, b) => Number(a.is_done) - Number(b.is_done))
     return { byDay, unscheduled }
   }, [tasks])
 
@@ -104,10 +97,8 @@ function CalendarView({ tasks }: { tasks: Task[] }) {
 
   function select(d: Date) {
     setSelectedKey(dayKey(d))
-    // Clicking a greyed-out day from the next/previous month jumps there
-    if (d.getMonth() !== month.getMonth()) {
-      setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
-    }
+    // Clicking a faded day from the next or previous month jumps there
+    if (d.getMonth() !== month.getMonth()) setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
   }
 
   function goToday() {
@@ -116,162 +107,116 @@ function CalendarView({ tasks }: { tasks: Task[] }) {
   }
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">
-              {month.toLocaleDateString("en", { month: "long", year: "numeric" })}
-            </h2>
-            <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" onClick={goToday}>
-                Today
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
-              >
-                <ChevronLeft />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
-              >
-                <ChevronRight />
-              </Button>
-            </div>
+    <div className="space-y-8">
+      <section aria-label="Month" className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-lp-display text-3xl font-medium tracking-tight">
+            {month.toLocaleDateString("en", { month: "long", year: "numeric" })}
+          </h2>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={goToday} className={btnGhost}>Today</button>
+            <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month" className={iconButton}>
+              <ChevronLeft className="size-5" />
+            </button>
+            <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month" className={iconButton}>
+              <ChevronRight className="size-5" />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div className="grid grid-cols-7 pb-2 text-center text-sm text-lp-muted">
+            {WEEKDAYS.map((w) => <div key={w}>{w}</div>)}
           </div>
 
-          <div>
-            <div className="grid grid-cols-7 pb-2 text-center text-xs text-muted-foreground">
-              {WEEKDAYS.map((w) => (
-                <div key={w}>{w}</div>
-              ))}
-            </div>
+          <div className="grid grid-cols-7 gap-px overflow-hidden">
+            {days.map((d) => {
+              const key = dayKey(d)
+              const list = byDay.get(key) ?? []
+              const inMonth = d.getMonth() === month.getMonth()
+              const isToday = key === todayKey
+              const isSelected = key === selectedKey
+              const overdue = key < todayKey
+              const hidden = list.length - MAX_CHIPS
 
-            <div className="grid grid-cols-7 overflow-hidden rounded-md border-b border-r">
-              {days.map((d) => {
-                const key = dayKey(d)
-                const list = byDay.get(key) ?? []
-                const inMonth = d.getMonth() === month.getMonth()
-                const isToday = key === todayKey
-                const isSelected = key === selectedKey
-                const overdue = key < todayKey
-                const hidden = list.length - MAX_CHIPS
-
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => select(d)}
-                    aria-pressed={isSelected}
-                    aria-label={d.toLocaleDateString("en", {
-                      weekday: "long",
-                      month: "long",
-                      day: "numeric",
-                    })}
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => select(d)}
+                  aria-pressed={isSelected}
+                  aria-label={d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
+                  className={cn(
+                    "flex h-24 min-w-0 flex-col gap-1 overflow-hidden p-1 text-left outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lp-text sm:h-32 sm:p-1.5",
+                    inMonth ? "bg-lp-surface" : "bg-lp-inset text-lp-muted",
+                    isSelected && "bg-lp-alt ring-2 ring-inset ring-lp-text"
+                  )}
+                >
+                  <span
                     className={cn(
-                      "flex h-24 min-w-0 flex-col gap-1 overflow-hidden border-l border-t p-1 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:h-32 sm:p-1.5",
-                      !inMonth && "bg-muted/20 text-muted-foreground",
-                      isSelected && "bg-primary/10 ring-2 ring-inset ring-primary"
+                      "flex size-6 shrink-0 items-center justify-center text-xs",
+                      isToday && "bg-lp-action font-semibold text-lp-ink"
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex size-6 shrink-0 items-center justify-center rounded-full text-xs",
-                        isToday && "bg-primary font-semibold text-primary-foreground"
-                      )}
-                    >
-                      {d.getDate()}
-                    </span>
+                    {d.getDate()}
+                  </span>
 
-                    {/* Tablet and desktop: task names inside the day */}
-                    <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
-                      {list.slice(0, MAX_CHIPS).map((t) => (
-                        <span
-                          key={t.id}
-                          title={t.title}
-                          className={cn(
-                            "block truncate rounded px-1.5 py-0.5 text-[11px] leading-tight",
-                            chipClass(t, overdue)
-                          )}
-                        >
-                          {t.title}
-                        </span>
-                      ))}
-                      {hidden > 0 && (
-                        <span className="px-1 text-[11px] text-muted-foreground">
-                          +{hidden} more
-                        </span>
-                      )}
-                    </span>
-
-                    {/* Phones: just dots, since there isn't room for text */}
-                    {list.length > 0 && (
-                      <span className="flex flex-wrap gap-0.5 sm:hidden">
-                        {list.slice(0, 4).map((t) => (
-                          <span
-                            key={t.id}
-                            className={cn("size-1.5 rounded-full", dotClass(t, overdue))}
-                          />
-                        ))}
+                  {/* Tablet and desktop: task names inside the day */}
+                  <span className="hidden min-w-0 flex-col gap-0.5 sm:flex">
+                    {list.slice(0, MAX_CHIPS).map((t) => (
+                      <span
+                        key={t.id}
+                        title={t.title}
+                        className={cn("block truncate px-1.5 py-0.5 text-[11px] leading-tight", chipClass(t, overdue))}
+                      >
+                        {t.title}
                       </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+                    ))}
+                    {hidden > 0 && <span className="px-1 text-[11px] text-lp-muted">+{hidden} more</span>}
+                  </span>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-primary" /> Due
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-destructive" /> Overdue
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-muted-foreground/50" /> Done
-            </span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {toDate(selectedKey).toLocaleDateString("en", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
+                  {/* Phones: just dots, since there is no room for text */}
+                  {list.length > 0 && (
+                    <span className="flex flex-wrap gap-0.5 sm:hidden">
+                      {list.slice(0, 4).map((t) => (
+                        <span key={t.id} className={cn("size-1.5 rounded-full", dotClass(t, overdue))} />
+                      ))}
+                    </span>
+                  )}
+                </button>
+              )
             })}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <DayTaskForm dateKey={selectedKey} />
+          </div>
+        </div>
 
-          {selectedTasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing due on this day.</p>
-          ) : (
-            <ul className="space-y-2">
-              {selectedTasks.map((task) => (
-                <TaskItem key={task.id} task={task} />
-              ))}
-            </ul>
-          )}
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-lp-muted">
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-lp-text" /> Due</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-red-300" /> Overdue</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-lp-muted/60" /> Done</span>
+        </div>
+      </section>
 
-          {unscheduled > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {unscheduled} task{unscheduled === 1 ? " has" : "s have"} no due
-              date and will not appear on the calendar.
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <section aria-labelledby="day-title" className="space-y-5 bg-lp-alt p-5 sm:p-6">
+        <h2 id="day-title" className="font-lp-display text-2xl font-medium">
+          {toDate(selectedKey).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
+        </h2>
+
+        <DayTaskForm dateKey={selectedKey} />
+
+        {selectedTasks.length === 0 ? (
+          <p className="text-lp-text2">Nothing due on this day.</p>
+        ) : (
+          <ul className="grid gap-2">
+            {selectedTasks.map((task) => <TaskItem key={task.id} task={task} />)}
+          </ul>
+        )}
+
+        {unscheduled > 0 && (
+          <p className="text-sm text-lp-muted">
+            {unscheduled} task{unscheduled === 1 ? " has" : "s have"} no due date and will not appear on the calendar.
+          </p>
+        )}
+      </section>
     </div>
   )
 }
@@ -279,8 +224,8 @@ function CalendarView({ tasks }: { tasks: Task[] }) {
 export function TaskCalendar() {
   const { data: tasks, isPending, error } = useTasks()
 
-  if (isPending) return <Skeleton className="h-[40rem] w-full" />
-  if (error) return <p className="text-sm text-destructive">{error.message}</p>
+  if (isPending) return <div className="h-[40rem] animate-pulse bg-lp-surface" aria-busy="true" />
+  if (error) return <p role="alert" className="text-red-300">{error.message}</p>
 
   return <CalendarView tasks={tasks} />
 }

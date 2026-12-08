@@ -23,10 +23,12 @@ export function TimerSettingsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="rounded-none! bg-lp-alt! p-6 font-lp-mono text-lp-text! ring-0! sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Timer settings</DialogTitle>
-          <DialogDescription>
+          <DialogTitle className="font-lp-display text-2xl font-medium text-lp-text!">
+            Timer settings
+          </DialogTitle>
+          <DialogDescription className="text-lp-text2!">
             Saving resets the current timer to the new length.
           </DialogDescription>
         </DialogHeader>

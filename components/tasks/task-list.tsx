@@ -1,62 +1,70 @@
 "use client"
 
-import { Skeleton } from "@/components/ui/skeleton"
+import { useState } from "react"
+import { ChevronDown } from "lucide-react"
+import { btnGhost } from "@/components/landing/shared"
 import { useTasks } from "@/hooks/use-tasks"
+import { dayKey } from "@/lib/analytics"
+import { DEFAULT_VIEW, applyView, clearFilters, type TaskView } from "@/lib/task-filters"
+import { TaskFilters } from "./task-filters"
 import { TaskItem } from "./task-item"
 
 export function TaskList() {
+  const [today] = useState(() => dayKey(new Date()))
+  const [view, setView] = useState<TaskView>(DEFAULT_VIEW)
   const { data: tasks, isPending, error } = useTasks()
 
   if (isPending) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
-        <Skeleton className="h-12 w-full" />
+      <div className="grid gap-2" aria-busy="true">
+        {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse bg-lp-surface" />)}
       </div>
     )
   }
-
-  if (error) {
-    // eslint-disable-next-line react/no-unescaped-entities
-    return <p className="text-sm text-destructive">Couldn't load your tasks.</p>
-  }
+  if (error) return <p role="alert" className="text-red-300">{error.message}</p>
 
   if (tasks.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No tasks yet. Add your first one above.
-      </p>
-    )
+    return <p className="bg-lp-inset px-5 py-6 text-lp-text2">No tasks yet. Add your first one above.</p>
   }
 
-  const open = tasks.filter((t) => !t.is_done)
-  const done = tasks.filter((t) => t.is_done)
+  const visible = applyView(tasks, view, today)
+  const open = visible.filter((t) => !t.is_done)
+  const done = visible.filter((t) => t.is_done)
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          To do ({open.length})
-        </h2>
-        <ul className="space-y-2">
-          {open.map((task) => (
-            <TaskItem key={task.id} task={task} />
-          ))}
-        </ul>
-      </section>
+    <div className="space-y-4">
+      <TaskFilters view={view} onChange={setView} shown={visible.length} total={tasks.length} />
 
-      {done.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            Done ({done.length})
-          </h2>
-          <ul className="space-y-2">
-            {done.map((task) => (
-              <TaskItem key={task.id} task={task} />
-            ))}
-          </ul>
-        </section>
+      {visible.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-lp-inset px-5 py-6">
+          <p className="text-lp-text2">No tasks match these filters.</p>
+          <button type="button" onClick={() => setView(clearFilters(view))} className={btnGhost}>
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <>
+          {open.length > 0 ? (
+            <ul className="grid gap-2">
+              {open.map((task) => <TaskItem key={task.id} task={task} />)}
+            </ul>
+          ) : (
+            <p className="bg-lp-inset px-5 py-6 text-lp-text2">Nothing left to do.</p>
+          )}
+
+          {/* Finished tasks collect here, closed until you open it */}
+          {done.length > 0 && (
+            <details className="group">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 bg-lp-surface px-5 py-3 font-lp-display text-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lp-text [&::-webkit-details-marker]:hidden">
+                <span>Done ({done.length})</span>
+                <ChevronDown aria-hidden="true" className="size-5 transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="mt-2 grid gap-2">
+                {done.map((task) => <TaskItem key={task.id} task={task} />)}
+              </ul>
+            </details>
+          )}
+        </>
       )}
     </div>
   )

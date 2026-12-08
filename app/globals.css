@@ -116,7 +116,17 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.547 0.021 43.1);
 }
-
+:root,
+.dark {
+  --sidebar: #02444b;
+  --sidebar-foreground: #fefdfe;
+  --sidebar-primary: #f1f3f4;
+  --sidebar-primary-foreground: #040404;
+  --sidebar-accent: #01363c;
+  --sidebar-accent-foreground: #fefdfe;
+  --sidebar-border: #02444b;
+  --sidebar-ring: #fefdfe;
+}
 .glowBox{
 
   position: absolute;

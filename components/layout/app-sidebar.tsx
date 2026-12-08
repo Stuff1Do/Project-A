@@ -1,17 +1,11 @@
 "use client"
 
+import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
-import {
-  BarChart3,
-  CalendarDays,
-  CheckSquare,
-  Flame,
-  LogOut,
-  Timer,
-} from "lucide-react"
+import { BarChart3, CalendarDays, CheckSquare, Flame, LogOut, Timer } from "lucide-react"
 
 import {
   Sidebar,
@@ -24,9 +18,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/client"
 import useUser from "@/app/hook/useUser"
+import { SignOutDialog } from "./sign-out-dialog"
 
 const items = [
   { title: "Tasks", href: "/tasks", icon: CheckSquare },
@@ -36,13 +30,19 @@ const items = [
   { title: "Analytics", href: "/analytics", icon: BarChart3 },
 ]
 
+const focus =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lp-text"
+
 export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const queryClient = useQueryClient()
   const { data: user } = useUser()
+  const [confirming, setConfirming] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
 
   async function signOut() {
+    setSigningOut(true)
     await createClient().auth.signOut()
     queryClient.clear()
     router.push("/auth")
@@ -50,23 +50,29 @@ export function AppSidebar() {
   }
 
   return (
+    <>
     <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <span className="px-2 py-1 text-lg font-bold group-data-[collapsible=icon]:hidden">
-          Project A
-        </span>
+      <SidebarHeader className="px-4 pb-4 pt-5">
+        <Link
+          href="/"
+          className={`font-lp-display text-2xl font-semibold leading-none tracking-tight group-data-[collapsible=icon]:text-center ${focus}`}
+        >
+          <span className="group-data-[collapsible=icon]:hidden">Project A</span>
+          <span className="hidden group-data-[collapsible=icon]:inline" aria-label="Project A">A</span>
+        </Link>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
+      <SidebarContent className="font-lp-mono">
+        <SidebarGroup className="px-3">
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {items.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton
                     isActive={pathname.startsWith(item.href)}
                     tooltip={item.title}
                     render={<Link href={item.href} />}
+                    className="h-11 rounded-none! text-[15px] data-[active=true]:bg-lp-action! data-[active=true]:font-medium data-[active=true]:text-lp-ink! not-data-[active=true]:hover:bg-white/10!"
                   >
                     <item.icon />
                     <span>{item.title}</span>
@@ -78,31 +84,40 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
-        <div className="flex items-center gap-2 p-2">
-          {user?.image_url && (
+      <SidebarFooter className="p-0 font-lp-mono">
+        <div className="flex items-center gap-3 bg-lp-inset p-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-2">
+          {user?.image_url ? (
             <Image
               src={user.image_url}
               alt={user.display_name ?? "Profile"}
-              width={32}
-              height={32}
-              className="rounded-full"
+              width={36}
+              height={36}
+              className="size-9 shrink-0"
             />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex size-9 shrink-0 items-center justify-center bg-lp-surface font-lp-display text-lg"
+            >
+              {user?.display_name?.[0]?.toUpperCase() ?? "?"}
+            </div>
           )}
-          <span className="flex-1 truncate text-sm group-data-[collapsible=icon]:hidden">
+          <span className="min-w-0 flex-1 truncate text-[15px] group-data-[collapsible=icon]:hidden">
             {user?.display_name}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={signOut}
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
             aria-label="Sign out"
-            className="group-data-[collapsible=icon]:hidden"
+            className={`flex size-9 shrink-0 items-center justify-center text-lp-text2 hover:bg-white/10 hover:text-lp-text group-data-[collapsible=icon]:hidden ${focus}`}
           >
-            <LogOut />
-          </Button>
+            <LogOut className="size-4" />
+          </button>
         </div>
       </SidebarFooter>
     </Sidebar>
+    {/* Outside the sidebar so it still works when the mobile drawer closes */}
+    <SignOutDialog open={confirming} onOpenChange={setConfirming} onConfirm={signOut} pending={signingOut} />
+    </>
   )
 }
